@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test - Face Recognition System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .camera-container {
+            background: #f8f9fa;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 1rem 0;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .camera-feed {
+            width: 100%;
+            height: auto;
+            max-height: 480px;
+            object-fit: cover;
+            display: block;
+            border-radius: 8px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        .status {
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ffcccc;
+        }
+        .success {
+            background: rgba(0, 255, 0, 0.2);
+            color: #ccffcc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📷 Camera Test</h1>
+        <p>This page tests if your camera is working properly for the face recognition system.</p>
+        
+        <div class="status" id="status">
+            Click "Start Camera" to test your camera
+        </div>
+        
+        <div class="camera-container">
+            <video id="video" class="camera-feed" autoplay playsinline muted></video>
+            <div id="placeholder" style="text-align: center; color: #666;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">📷</div>
+                <p>Camera not active</p>
+            </div>
+        </div>
+        
+        <div style="text-align: center;">
+            <button class="btn" onclick="startCamera()">Start Camera</button>
+            <button class="btn" onclick="stopCamera()">Stop Camera</button>
+            <button class="btn" onclick="captureImage()">Capture Image</button>
+        </div>
+        
+        <div id="capturedImages" style="margin-top: 2rem;"></div>
+    </div>
+
+    <script>
+        let stream = null;
+        let video = document.getElementById('video');
+        let placeholder = document.getElementById('placeholder');
+        let status = document.getElementById('status');
+        let capturedImages = document.getElementById('capturedImages');
+
+        async function startCamera() {
+            try {
+                status.innerHTML = 'Starting camera...';
+                status.className = 'status';
+                
+                const constraints = {
+                    video: {
+                        width: { ideal: 1280, min: 640 },
+                        height: { ideal: 720, min: 480 },
+                        facingMode: 'user'
+                    },
+                    audio: false
+                };
+
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                await video.play();
+                
+                // Show video, hide placeholder
+                video.style.display = 'block';
+                placeholder.style.display = 'none';
+                
+                status.innerHTML = '✅ Camera started successfully!';
+                status.className = 'status success';
+                
+            } catch (error) {
+                console.error('Camera error:', error);
+                let errorMessage = '❌ Failed to start camera: ';
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMessage += 'Please allow camera permissions and refresh the page.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMessage += 'No camera found on this device.';
+                } else if (error.name === 'NotReadableError') {
+                    errorMessage += 'Camera is already in use by another application.';
+                } else {
+                    errorMessage += error.message || 'Unknown error occurred.';
+                }
+                
+                status.innerHTML = errorMessage;
+                status.className = 'status error';
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            
+            video.srcObject = null;
+            video.style.display = 'none';
+            placeholder.style.display = 'block';
+            
+            status.innerHTML = 'Camera stopped';
+            status.className = 'status';
+        }
+
+        function captureImage() {
+            if (!stream) {
+                status.innerHTML = '❌ Camera not active. Start camera first.';
+                status.className = 'status error';
+                return;
+            }
+
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            context.drawImage(video, 0, 0);
+            
+            const img = document.createElement('img');
+            img.src = canvas.toDataURL('image/jpeg', 0.9);
+            img.style.width = '200px';
+            img.style.height = 'auto';
+            img.style.margin = '0.5rem';
+            img.style.borderRadius = '8px';
+            img.style.border = '2px solid white';
+            
+            capturedImages.appendChild(img);
+            
+            status.innerHTML = '✅ Image captured successfully!';
+            status.className = 'status success';
+        }
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+        });
+    </script>
+</body>
+</html>
